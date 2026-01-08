@@ -1,0 +1,40 @@
+﻿@page "/"
+@inject Journal.Services.AnalyticsService Analytics
+@inject Journal.Services.JournalService Journal
+@inject NavigationManager Nav
+@using Journal.Models
+
+<div class="dashboard-container">
+    @if (data == null)
+    {
+        <div class="text-center mt-5"><div class="spinner-border text-primary"></div></div>
+    }
+    else
+    {
+        <div class="stats-section">
+            <div class="stat-card">
+                <div class="stat-label">Current Streak</div>
+                <div class="stat-value">@data.CurrentStreak Days</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Longest Streak</div>
+                <div class="stat-value">@data.LongestStreak Days</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Total Entries</div>
+                <div class="stat-value">@data.TotalEntries</div>
+            </div>
+        </div>
+
+
+    }
+</div>
+
+@code {
+    private AnalyticsData data;
+
+    protected override async Task OnInitializedAsync()
+    {
+        data = await Analytics.GetAnalyticsAsync();
+    }
+}

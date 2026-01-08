@@ -1,0 +1,17 @@
+﻿@page "/counter"
+
+<div class="page-header mb-4">
+    <h1 class="mb-0">Counter</h1>
+    <p class="muted">Current count: <strong>@currentCount</strong></p>
+</div>
+
+<button class="btn-primary" @onclick="IncrementCount">Click me</button>
+
+@code {
+    private int currentCount = 0;
+
+    private void IncrementCount()
+    {
+        currentCount++;
+    }
+}

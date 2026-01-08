@@ -1,0 +1,51 @@
+﻿@inject NavigationManager Nav
+
+<div class="sidebar">
+    <div class="sidebar-header">
+        <i class="fa-solid fa-book-journal-whills"></i>
+        <span>Journal</span>
+    </div>
+    
+    <nav class="nav-menu">
+        <NavLink href="" class="nav-item" Match="NavLinkMatch.All">
+            <i class="fa-solid fa-chart-pie"></i>
+            <span>Dashboard</span>
+        </NavLink>
+        
+        <NavLink href="editor" class="nav-item">
+            <i class="fa-solid fa-pen-nib"></i>
+            <span>Write Entry</span>
+        </NavLink>
+        
+        <NavLink href="timeline" class="nav-item">
+            <i class="fa-solid fa-list-ul"></i>
+            <span>Timeline</span>
+        </NavLink>
+        
+        <NavLink href="calendar" class="nav-item">
+            <i class="fa-regular fa-calendar"></i>
+            <span>Calendar</span>
+        </NavLink>
+        
+        <NavLink href="export" class="nav-item">
+            <i class="fa-solid fa-file-export"></i>
+            <span>Export</span>
+        </NavLink>
+
+        <div style="flex-grow: 1"></div>
+        
+        <NavLink href="themes" class="nav-item">
+            <i class="fa-solid fa-palette"></i>
+            <span>Themes</span>
+        </NavLink>
+
+        <NavLink href="settings" class="nav-item">
+            <i class="fa-solid fa-cog"></i>
+            <span>Settings</span>
+        </NavLink>
+    </nav>
+</div>
+
+@code {
+    // Simplified: No collapse logic to minimize errors
+}

@@ -1,0 +1,132 @@
+@page "/entries"
+@inject Journal.Services.JournalService Journal
+@inject NavigationManager Nav
+@using Journal.Models
+@using System.Linq
+
+<div class="entries-page-container">
+    <div class="entries-header">
+        <h2 class="entries-title">Journal Entries</h2>
+        <button class="btn-primary btn-new-entry" @onclick='() => Nav.NavigateTo("editor")'>+ New Entry</button>
+    </div>
+
+    <div class="filters-section">
+        <div class="filter-group">
+            <label class="filter-label">Search Keywords</label>
+            <input type="text" class="form-control" @bind="searchKeywords" placeholder="Search Keywords" />
+        </div>
+        <div class="filter-group">
+            <label class="filter-label">Date Range</label>
+            <div class="date-range-inputs">
+                <input type="date" class="form-control" @bind="startDate" />
+                <input type="date" class="form-control" @bind="endDate" />
+            </div>
+        </div>
+        <div class="filter-group">
+            <label class="filter-label">Mood</label>
+            <select class="form-control" @bind="selectedMood">
+                <option value="">All Moods</option>
+                @foreach(var mood in Mood.PredefinedMoods)
+                {
+                    <option value="@mood.Name">@mood.Name</option>
+                }
+            </select>
+        </div>
+        <div class="filter-group">
+            <label class="filter-label">Tags</label>
+            <div class="tags-input-container">
+                <input type="text" class="form-control" @bind="newTag" @onkeyup="HandleTagKeyUp" placeholder="Add tag" />
+                <div class="tags-display">
+                    @foreach(var tag in selectedTags)
+                    {
+                        <span class="tag-pill">@tag <span class="tag-remove" @onclick="() => RemoveTag(tag)">×</span></span>
+                    }
+                </div>
+            </div>
+        </div>
+        <div class="filter-group">
+            <button class="btn-primary btn-apply-filters" @onclick="ApplyFilters">Apply Filters</button>
+        </div>
+    </div>
+
+    <div class="entries-list">
+        @if (FilteredEntries.Any())
+        {
+            @foreach(var entry in FilteredEntries)
+            {
+                <div class="entry-card" @onclick='() => Nav.NavigateTo($"editor/{entry.Date:yyyy-MM-dd}")'>
+                    <div class="entry-header">
+                        <span class="entry-title">@(string.IsNullOrEmpty(entry.Title) ? "Entry Title" : entry.Title)</span>
+                        <span class="entry-date">- @entry.Date.ToString("yyyy-MM-dd")</span>
+                    </div>
+                    <div class="entry-content">@(entry.Content.Length > 100 ? entry.Content.Substring(0, 100) + "..." : entry.Content)</div>
+                    <div class="entry-meta">
+                        <span>Mood: @entry.PrimaryMood</span>
+                        <span>Tags: @string.Join(", ", entry.TagList)</span>
+                    </div>
+                </div>
+            }
+        }
+        else
+        {
+            <div class="no-entries">No entries found</div>
+        }
+    </div>
+</div>
+
+@code {
+    private List<JournalEntry> allEntries = new List<JournalEntry>();
+    private string searchKeywords = "";
+    private DateTime? startDate;
+    private DateTime? endDate;
+    private string selectedMood = "";
+    private List<string> selectedTags = new List<string>();
+    private string newTag = "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        allEntries = await Journal.GetAllEntriesAsync();
+    }
+
+    private IEnumerable<JournalEntry> FilteredEntries
+    {
+        get
+        {
+            var query = allEntries.AsEnumerable();
+            if (!string.IsNullOrWhiteSpace(searchKeywords))
+                query = query.Where(e => (e.Title?.Contains(searchKeywords, StringComparison.OrdinalIgnoreCase) ?? false) || 
+                                         (e.Content?.Contains(searchKeywords, StringComparison.OrdinalIgnoreCase) ?? false));
+            if (startDate.HasValue)
+                query = query.Where(e => e.Date >= startDate.Value);
+            if (endDate.HasValue)
+                query = query.Where(e => e.Date <= endDate.Value);
+            if (!string.IsNullOrEmpty(selectedMood))
+                query = query.Where(e => e.PrimaryMood == selectedMood);
+            if (selectedTags.Any())
+                query = query.Where(e => selectedTags.Any(tag => e.TagList.Contains(tag)));
+            return query.OrderByDescending(e => e.Date);
+        }
+    }
+
+    private void ApplyFilters()
+    {
+        StateHasChanged();
+    }
+
+    private void HandleTagKeyUp(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter" && !string.IsNullOrWhiteSpace(newTag))
+        {
+            if (!selectedTags.Contains(newTag.Trim()))
+            {
+                selectedTags.Add(newTag.Trim());
+            }
+            newTag = "";
+        }
+    }
+
+    private void RemoveTag(string tag)
+    {
+        selectedTags.Remove(tag);
+    }
+}

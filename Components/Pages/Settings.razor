@@ -1,0 +1,71 @@
+@page "/settings"
+@inject Journal.Services.JournalService Journal
+@inject Journal.Services.AuthService Auth
+@inject Journal.Services.ThemeService ThemeService
+@inject NavigationManager Nav
+@using Microsoft.Maui.Controls
+
+<div class="settings-page-container">
+    <h2 class="settings-title">Settings</h2>
+
+    <div class="settings-sections">
+        <div class="settings-section">
+            <h3 class="section-title">Theme Customization</h3>
+            <div class="form-group">
+                <label class="form-label">Dark Mode</label>
+                <div class="toggle-switch">
+                    <input type="checkbox" @bind="isDarkMode" @bind:event="onchange" id="darkModeToggle" />
+                    <label for="darkModeToggle" class="toggle-label"></label>
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Accent Color</label>
+                <input type="color" class="form-control color-input" @bind="accentColor" />
+            </div>
+        </div>
+
+        <div class="settings-section">
+            <h3 class="section-title">Security Options</h3>
+            <div class="form-group">
+                <label class="form-label">Enable PIN Protection</label>
+                <div class="toggle-switch">
+                    <input type="checkbox" @bind="pinEnabled" @bind:event="onchange" id="pinToggle" />
+                    <label for="pinToggle" class="toggle-label"></label>
+                </div>
+            </div>
+            @if (pinEnabled)
+            {
+                <div class="form-group">
+                    <button class="btn-primary" @onclick="ChangePin">Change PIN</button>
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="settings-buttons">
+        <button class="btn-secondary" @onclick='() => Nav.NavigateTo("/")'>Back to Dashboard</button>
+        <button class="btn-primary" @onclick="SaveSettings">Save Settings</button>
+    </div>
+</div>
+
+@code {
+    private bool isDarkMode = false;
+    private string accentColor = "#007BFF";
+    private bool pinEnabled = false;
+
+    protected override async Task OnInitializedAsync()
+    {
+        pinEnabled = Auth.IsProtectionEnabled;
+    }
+
+    private void ChangePin()
+    {
+        // PIN change logic would go here
+    }
+
+    private void SaveSettings()
+    {
+        // Save settings logic would go here
+        Nav.NavigateTo("/");
+    }
+}

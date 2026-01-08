@@ -1,0 +1,44 @@
+@page "/register"
+@inject NavigationManager NavigationManager
+
+<div class="auth-container">
+    <div class="auth-card">
+        <h2 class="auth-title">Create Your Account</h2>
+        <div class="auth-form">
+            <div class="form-group">
+                <label class="form-label">Email Address</label>
+                <input type="email" @bind="email" class="form-control" placeholder="Email Address" />
+            </div>
+            <div class="form-group">
+                <label class="form-label">Password</label>
+                <input type="password" @bind="password" class="form-control" placeholder="Password" />
+            </div>
+            <div class="form-group">
+                <label class="form-label">Create Password</label>
+                <input type="password" @bind="createPassword" class="form-control" placeholder="Create Password" />
+            </div>
+            <div class="form-group">
+                <label class="form-label">Confirm Password</label>
+                <input type="password" @bind="confirmPassword" class="form-control" placeholder="Confirm Password" />
+            </div>
+            <button class="btn-primary btn-block" @onclick="OnRegister">Register</button>
+            <div class="auth-link">
+                <a href="/login">Already have an account? Login.</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    private string email = "";
+    private string password = "";
+    private string createPassword = "";
+    private string confirmPassword = "";
+
+    private void OnRegister()
+    {
+        // Registration logic would go here
+        NavigationManager.NavigateTo("/login");
+    }
+}
+

@@ -1,0 +1,83 @@
+@page "/themes"
+@inject Journal.Services.ThemeService ThemeService
+@inject Journal.Services.ToastService Toast
+
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4 page-header">
+        <div>
+            <h1 class="mb-0">Theme Customization</h1>
+            <p class="muted mb-0">Pick a preset or create a custom color theme</p>
+        </div>
+    </div>
+    
+    <div class="row">
+        <div class="col-md-8">
+            <div class="card p-4 mb-4">
+                <h4>Choose your Style</h4>
+                <div class="d-flex flex-wrap gap-3 mt-3">
+                    <button class="theme-btn" style="background: #4361ee;" @onclick='() => SetTheme("Blue")'>
+                        <span>Default</span>
+                    </button>
+                    <button class="theme-btn" style="background: #0077b6;" @onclick='() => SetTheme("Ocean")'>
+                         <span>Ocean</span>
+                    </button>
+                    <button class="theme-btn" style="background: #2d6a4f;" @onclick='() => SetTheme("Forest")'>
+                         <span>Forest</span>
+                    </button>
+                    <button class="theme-btn" style="background: #d00000;" @onclick='() => SetTheme("Berry")'>
+                         <span>Berry</span>
+                    </button>
+                    <button class="theme-btn" style="background: #fb8500;" @onclick='() => SetTheme("Sunset")'>
+                         <span>Sunset</span>
+                    </button>
+                    <button class="theme-btn" style="background: #7209b7;" @onclick='() => SetTheme("Lavender")'>
+                         <span>Lavender</span>
+                    </button>
+                    <button class="theme-btn" style="background: #121212; border: 1px solid #333;" @onclick='() => SetTheme("Dark")'>
+                         <span>Dark Mode</span>
+                    </button>
+                </div>
+            </div>
+            
+            <div class="alert alert-info">
+                <i class="fa-solid fa-info-circle me-2"></i>
+                Current Theme: <strong>@ThemeService.CurrentTheme.Name</strong>
+            </div>
+        </div>
+        
+        <div class="col-md-4">
+             <div class="card p-4 h-100 d-flex align-items-center justify-content-center">
+                 <div class="text-center">
+                    <h5 style="color: var(--text-color)">Preview</h5>
+                    <button class="btn btn-primary mt-3">Primary Button</button>
+                 </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .theme-btn {
+        width: 100px;
+        height: 60px;
+        border: none;
+        border-radius: 8px;
+        color: white;
+        font-weight: 500;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: transform 0.18s ease;
+        box-shadow: 0 6px 18px rgba(2,6,23,0.06);
+    }
+    .theme-btn:hover { transform: scale(1.05); filter: brightness(1.05); }
+    .theme-preview { text-align: center; }
+</style>
+
+@code {
+    private void SetTheme(string name)
+    {
+        ThemeService.SetPreset(name);
+        Toast.ShowSuccess($"Theme applied: {name}");
+    }
+}

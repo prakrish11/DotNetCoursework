@@ -1,0 +1,40 @@
+@page "/login"
+@inject Journal.Services.AuthService AuthService
+@inject NavigationManager NavigationManager
+
+<div class="auth-container">
+    <div class="auth-card">
+        <h2 class="auth-title">
+            <i class="fa-solid fa-user-lock mb-3 d-block"></i>
+            Login
+        </h2>
+        <div class="auth-form">
+            <div class="form-group">
+                <label class="form-label">Enter PIN</label>
+                <input type="password" @bind="pinInput" @onkeyup="HandleKeyUp" class="form-control" placeholder="Enter PIN" maxlength="8" />
+            </div>
+            <button class="btn-primary btn-block" @onclick="OnLogin">Login</button>
+        </div>
+    </div>
+</div>
+
+@code {
+    private string pinInput = "";
+
+    private void OnLogin()
+    {
+        if (AuthService.ValidatePin(pinInput))
+        {
+            NavigationManager.NavigateTo("/");
+        }
+    }
+
+    private void HandleKeyUp(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter")
+        {
+            OnLogin();
+        }
+    }
+}
+

@@ -1,0 +1,61 @@
+@inject Journal.Services.ToastService ToastService
+@implements IDisposable
+
+<div class="toast-container position-fixed top-0 end-0 p-3" style="z-index: 1060">
+    @foreach (var toast in toasts)
+    {
+        <div class="toast show @(GetToastClass(toast.Type)) fade-in mb-2" role="alert" aria-live="assertive" aria-atomic="true">
+            <div class="toast-header">
+                <strong class="me-auto">@toast.Title</strong>
+                <small class="text-muted">Just now</small>
+                <button type="button" class="btn-close" @onclick="() => RemoveToast(toast.Id)" aria-label="Close"></button>
+            </div>
+            <div class="toast-body">
+                @toast.Message
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    private List<Journal.Services.ToastMessage> toasts = new List<Journal.Services.ToastMessage>();
+
+    protected override void OnInitialized()
+    {
+        ToastService.OnShow += ShowToast;
+        ToastService.OnHide += RemoveToast;
+    }
+
+    private void ShowToast(Journal.Services.ToastMessage toast)
+    {
+        toasts.Add(toast);
+        InvokeAsync(StateHasChanged);
+    }
+
+    private void RemoveToast(Guid id)
+    {
+        var toast = toasts.FirstOrDefault(t => t.Id == id);
+        if (toast != null)
+        {
+            toasts.Remove(toast);
+            InvokeAsync(StateHasChanged);
+        }
+    }
+
+    private string GetToastClass(string type)
+    {
+        return type switch
+        {
+            "success" => "bg-success-subtle text-success-emphasis",
+            "error" => "bg-danger-subtle text-danger-emphasis",
+            "warning" => "bg-warning-subtle text-warning-emphasis",
+            _ => "bg-light text-dark"
+        };
+    }
+
+    public void Dispose()
+    {
+        ToastService.OnShow -= ShowToast;
+        ToastService.OnHide -= RemoveToast;
+    }
+}

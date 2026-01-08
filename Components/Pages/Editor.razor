@@ -1,0 +1,113 @@
+@page "/editor"
+@page "/editor/{DateString}"
+@inject Journal.Services.JournalService Journal
+@inject NavigationManager Nav
+@inject Journal.Services.ToastService Toast
+@using Journal.Models
+
+<div class="editor-page-container">
+    <h2 class="editor-title">Journal Entry Editor</h2>
+
+    @if (entry == null)
+    {
+        <div class="text-center mt-5"><div class="spinner-border text-primary"></div></div>
+    }
+    else
+    {
+        <div class="editor-form">
+            <div class="form-group">
+                <label class="form-label">Title</label>
+                <input type="text" @bind="entry.Title" class="form-control" placeholder="Entry Title" />
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Content</label>
+                <textarea @bind="entry.Content" class="form-control content-textarea" rows="15" placeholder="Write your journal entry here..."></textarea>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Primary Mood (Required)</label>
+                <select class="form-control" @bind="entry.PrimaryMood">
+                    <option value="">Select a mood</option>
+                    @foreach(var mood in Mood.PredefinedMoods)
+                    {
+                        <option value="@mood.Name">@mood.Name</option>
+                    }
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Secondary Moods (Optional, up to 2)</label>
+                <input type="text" class="form-control" @bind="secondaryMoods" placeholder="Secondary Moods" />
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Tags</label>
+                <div class="tags-input-container">
+                    <input type="text" class="form-control" @bind="newTag" @onkeyup="HandleTagKeyUp" placeholder="Add tag" />
+                    <div class="tags-display">
+                        @foreach(var tag in entry.TagList)
+                        {
+                            <span class="tag-pill">@tag <span class="tag-remove" @onclick="() => RemoveTag(tag)">×</span></span>
+                        }
+                    </div>
+                </div>
+            </div>
+
+            <div class="editor-actions">
+                <button class="btn-primary" @onclick="SaveEntry">Save Entry</button>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter] public string? DateString { get; set; }
+    private JournalEntry? entry;
+    private string newTag = "";
+    private string secondaryMoods = "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        DateTime date = DateTime.Today;
+        if (!string.IsNullOrEmpty(DateString) && DateTime.TryParse(DateString, out DateTime d)) date = d;
+        
+        var existing = await Journal.GetEntryByDateAsync(date);
+        if (existing != null)
+        {
+            entry = existing;
+        }
+        else
+        {
+            entry = new JournalEntry { Date = date, CreatedAt = DateTime.Now, UpdatedAt = DateTime.Now };
+        }
+    }
+
+    private void HandleTagKeyUp(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter" && !string.IsNullOrWhiteSpace(newTag))
+        {
+            if (!entry.TagList.Contains(newTag.Trim()))
+            {
+                entry.TagList.Add(newTag.Trim());
+            }
+            newTag = "";
+        }
+    }
+
+    private void RemoveTag(string tag)
+    {
+        entry.TagList.Remove(tag);
+    }
+
+    private async Task SaveEntry()
+    {
+        if (entry != null)
+        {
+            await Journal.SaveEntryAsync(entry);
+            Toast.ShowSuccess("Entry saved successfully!");
+            await Task.Delay(500);
+            Nav.NavigateTo("/");
+        }
+    }
+}

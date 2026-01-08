@@ -1,0 +1,12 @@
+@inject NavigationManager Nav
+
+<button class="fab" @onclick="GoToEditor" title="New Entry" aria-label="New Entry">
+    <i class="fa-solid fa-plus" aria-hidden="true"></i>
+</button>
+
+@code {
+    private void GoToEditor()
+    {
+        Nav.NavigateTo("/editor");
+    }
+}

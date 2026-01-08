@@ -1,0 +1,51 @@
+@page "/export"
+@inject Journal.Services.ExportService ExportService
+@inject Journal.Services.JournalService Journal
+@inject Journal.Services.ToastService Toast
+@inject NavigationManager Nav
+@using Microsoft.Maui.ApplicationModel
+@using Microsoft.Maui.Storage
+
+<div class="export-page-container">
+    <h2 class="export-title">Export Journal</h2>
+    <p class="export-description">Select a date range to export your journal entries as a PDF.</p>
+
+    <div class="export-form">
+        <div class="form-group">
+            <label class="form-label">Date Range</label>
+            <div class="date-range-inputs">
+                <input type="date" class="form-control" @bind="startDate" />
+                <input type="date" class="form-control" @bind="endDate" />
+            </div>
+        </div>
+
+        <div class="export-buttons">
+            <button class="btn-secondary" @onclick='() => Nav.NavigateTo("/")'>Cancel</button>
+            <button class="btn-primary" @onclick="ExportToPdf">Export to PDF</button>
+        </div>
+    </div>
+</div>
+
+@code {
+    private DateTime startDate = DateTime.Today.AddMonths(-1);
+    private DateTime endDate = DateTime.Today;
+
+    private async Task ExportToPdf()
+    {
+        var entries = await Journal.GetAllEntriesAsync();
+        var filtered = entries.Where(e => e.Date.Date >= startDate && e.Date.Date <= endDate).OrderBy(e => e.Date).ToList();
+
+        if (!filtered.Any())
+        {
+            Toast.ShowError("No entries found in selected range.");
+            return;
+        }
+
+        var html = ExportService.GenerateHtmlReport(filtered, startDate, endDate);
+        var path = Path.Combine(FileSystem.CacheDirectory, "export.html");
+        await File.WriteAllTextAsync(path, html);
+        await Launcher.OpenAsync(new OpenFileRequest("Journal Export", new ReadOnlyFile(path)));
+        
+        Toast.ShowSuccess("Export generated! Check your browser/printer dialog.");
+    }
+}

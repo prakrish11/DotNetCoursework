@@ -1,0 +1,140 @@
+﻿@inherits LayoutComponentBase
+@inject Journal.Services.ThemeService ThemeService
+@inject Journal.Services.AuthService AuthService
+@inject Journal.Services.DatabaseService DatabaseService
+@inject NavigationManager NavigationManager
+
+<div class="app-container" style="--primary-color: @ThemeService.CurrentTheme.PrimaryColor; --secondary-color: @ThemeService.CurrentTheme.SecondaryColor; background-color: @ThemeService.CurrentTheme.BackgroundColor; color: @ThemeService.CurrentTheme.TextColor">
+    @if (isLoading)
+    {
+        <div class="d-flex justify-content-center align-items-center vh-100">
+            <div class="spinner-border text-primary" role="status">
+                <span class="visually-hidden">Loading...</span>
+            </div>
+        </div>
+    }
+    else if (isLocked)
+    {
+        <div class="auth-container">
+            <div class="auth-card">
+                <h2 class="auth-title">
+                    <i class="fa-solid fa-lock mb-3 d-block"></i>
+                    Journal Locked
+                </h2>
+                
+                <div class="form-group">
+                    <input type="password" @bind="pinInput" @onkeyup="HandleKeyUp" class="form-control text-center" placeholder="Enter PIN to Unlock" maxlength="8" style="font-size: 1.5rem; letter-spacing: 0.5rem;" />
+                </div>
+                
+                @if (showError)
+                {
+                    <div class="alert alert-danger py-2 mb-3 text-center">Incorrect PIN</div>
+                }
+
+                <button class="btn-primary btn-block" @onclick="Unlock">Unlock Journal</button>
+            </div>
+        </div>
+    }
+    else
+    {
+        <!-- Top Navigation Bar -->
+        <div class="top-nav">
+            <div class="nav-left">
+                <a href="" class="app-title">
+                    <i class="fa-solid fa-book-journal-whills"></i>
+                    <span>Journal</span>
+                </a>
+            </div>
+            
+            <div class="nav-center">
+                <NavLink href="" Match="NavLinkMatch.All" class="nav-link">
+                    <i class="fa-solid fa-chart-pie"></i>
+                    <span>Dashboard</span>
+                </NavLink>
+                <NavLink href="timeline" class="nav-link">
+                    <i class="fa-solid fa-stream"></i>
+                    <span>Timeline</span>
+                </NavLink>
+                <NavLink href="calendar" class="nav-link">
+                    <i class="fa-regular fa-calendar"></i>
+                    <span>Calendar</span>
+                </NavLink>
+                <NavLink href="entries" class="nav-link">
+                    <i class="fa-solid fa-list-ul"></i>
+                    <span>Entries</span>
+                </NavLink>
+                <NavLink href="settings" class="nav-link">
+                    <i class="fa-solid fa-cog"></i>
+                    <span>Settings</span>
+                </NavLink>
+            </div>
+
+            <div class="nav-right">
+                 <NavLink href="login" class="nav-link">
+                    <i class="fa-solid fa-right-from-bracket"></i>
+                </NavLink>
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <div class="container">
+                <Journal.Components.Shared.ToastContainer />
+                @Body
+            </div>
+        </main>
+
+        <!-- Floating Action Button for Quick Entry -->
+        <Journal.Components.Shared.FloatingActionButton />
+    }
+</div>
+
+@code {
+    private bool isLocked = false;
+    private bool isLoading = true;
+    private string pinInput = "";
+    private bool showError = false;
+
+    protected override async Task OnInitializedAsync()
+    {
+        // 1. Ensure Database is ready
+        await DatabaseService.InitializeAsync();
+        
+        // 2. Check Security
+        if (AuthService.IsProtectionEnabled)
+        {
+            isLocked = true;
+        }
+
+        isLoading = false;
+        ThemeService.OnThemeChanged += StateHasChanged;
+    }
+
+    private void Unlock()
+    {
+        if (AuthService.ValidatePin(pinInput))
+        {
+            isLocked = false;
+            pinInput = "";
+            showError = false;
+        }
+        else
+        {
+            showError = true;
+            pinInput = "";
+        }
+    }
+
+    private void HandleKeyUp(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter")
+        {
+            Unlock();
+        }
+    }
+    
+    public void Dispose()
+    {
+        ThemeService.OnThemeChanged -= StateHasChanged;
+    }
+}
