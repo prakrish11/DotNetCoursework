@@ -1,0 +1,177 @@
+@page "/analytics"
+@inject JournalDatabase Db
+@inject IJSRuntime JS
+
+<PageTitle>Analytics</PageTitle>
+
+<h1 class="mb-3">Analytics Dashboard</h1>
+
+@if (ShowInfo)
+{
+    <div class="alert alert-info py-2" role="alert">@InfoMessage</div>
+}
+
+<div class="row g-3 align-items-center mb-3">
+    <div class="col-auto">
+        <label class="col-form-label">From:</label>
+    </div>
+    <div class="col-auto">
+        <div class="input-group">
+            <InputDate @bind-Value="FromDate" class="form-control" />
+        </div>
+    </div>
+    <div class="col-auto">
+        <label class="col-form-label">To:</label>
+    </div>
+    <div class="col-auto">
+        <div class="input-group">
+            <InputDate @bind-Value="ToDate" class="form-control" />
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-12 col-lg-6">
+        <div class="analytics-card d-flex flex-column">
+            <div class="placeholder-title mb-2">Mood Distribution Pie Chart</div>
+            <canvas @ref="moodCanvas"></canvas>
+        </div>
+    </div>
+    <div class="col-12 col-lg-6">
+        <div class="analytics-card d-flex flex-column">
+            <div class="placeholder-title mb-2">Most Used Tags Bar Chart</div>
+            <canvas @ref="tagCanvas"></canvas>
+        </div>
+    </div>
+</div>
+
+@code {
+    private ElementReference moodCanvas;
+    private ElementReference tagCanvas;
+    private bool _rendered;
+    private bool ShowInfo;
+    private string InfoMessage = string.Empty;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            _rendered = true;
+            await RefreshCharts();
+        }
+    }
+
+    private async Task RefreshCharts()
+    {
+        // reset message state for each refresh
+        ShowInfo = false;
+        InfoMessage = string.Empty;
+
+        var all = await Db.GetEntriesAsync();
+        var query = all.AsEnumerable();
+        if (FromDate.HasValue)
+        {
+            var f = FromDate.Value.Date;
+            query = query.Where(e => e.CreatedAt.Date >= f);
+        }
+        if (ToDate.HasValue)
+        {
+            var t = ToDate.Value.Date;
+            query = query.Where(e => e.CreatedAt.Date <= t);
+        }
+
+        // Handle invalid range: From > To => no entries
+        if (FromDate.HasValue && ToDate.HasValue && FromDate.Value.Date > ToDate.Value.Date)
+        {
+            await JS.InvokeVoidAsync("analyticsCharts.renderPie", moodCanvas, new List<string>(), new List<int>(), new List<string>());
+            await JS.InvokeVoidAsync("analyticsCharts.renderBar", tagCanvas, new List<string>(), new List<int>(), new List<string>());
+            ShowInfo = true;
+            InfoMessage = "Invalid date range. Please adjust From/To dates.";
+            return;
+        }
+
+        var entries = query.ToList();
+
+        if (entries.Count == 0)
+        {
+            await JS.InvokeVoidAsync("analyticsCharts.renderPie", moodCanvas, new List<string>(), new List<int>(), new List<string>());
+            await JS.InvokeVoidAsync("analyticsCharts.renderBar", tagCanvas, new List<string>(), new List<int>(), new List<string>());
+            ShowInfo = true;
+            InfoMessage = "No journal entries found for the selected date range.";
+            return;
+        }
+
+        // Mood distribution
+        var moodCounts = entries
+            .Where(e => !string.IsNullOrWhiteSpace(e.PrimaryMood))
+            .GroupBy(e => e.PrimaryMood)
+            .OrderByDescending(g => g.Count())
+            .ToDictionary(g => g.Key, g => g.Count());
+
+        var moodLabels = moodCounts.Keys.ToList();
+        var moodData = moodCounts.Values.ToList();
+        var moodColors = moodLabels.Select(MoodColor).ToList();
+
+        await JS.InvokeVoidAsync("analyticsCharts.renderPie", moodCanvas, moodLabels, moodData, moodColors);
+
+        // Tags bar chart (top 10)
+        var tagCounts = new Dictionary<string,int>(StringComparer.OrdinalIgnoreCase);
+        foreach (var e in entries)
+        {
+            foreach (var t in SplitCsv(e.Tags))
+            {
+                if (t.Length == 0) continue;
+                tagCounts[t] = tagCounts.TryGetValue(t, out var c) ? c + 1 : 1;
+            }
+        }
+
+        var topTags = tagCounts.OrderByDescending(kv => kv.Value).Take(10).ToList();
+        var tagLabels = topTags.Select(kv => kv.Key).ToList();
+        var tagData = topTags.Select(kv => kv.Value).ToList();
+        var tagColors = tagLabels.Select(_ => "#6c8bef").ToList();
+
+        await JS.InvokeVoidAsync("analyticsCharts.renderBar", tagCanvas, tagLabels, tagData, tagColors);
+    }
+
+    // Bindable date properties that auto-refresh charts when changed
+    private DateTime? _fromDate;
+    private DateTime? _toDate;
+    private DateTime? FromDate
+    {
+        get => _fromDate;
+        set
+        {
+            _fromDate = value;
+            if (_rendered)
+            {
+                _ = RefreshCharts();
+            }
+        }
+    }
+    private DateTime? ToDate
+    {
+        get => _toDate;
+        set
+        {
+            _toDate = value;
+            if (_rendered)
+            {
+                _ = RefreshCharts();
+            }
+        }
+    }
+
+    private static string MoodColor(string mood) => mood switch
+    {
+        "Excited" => "#f4c542",
+        "Calm" => "#69c",
+        "Anxious" => "#e66",
+        "Stressed" => "#c44",
+        "Happy" => "#5cb85c",
+        "Sad" => "#888",
+        _ => "#ccc"
+    };
+
+    private static List<string> SplitCsv(string csv)
+        => string.IsNullOrWhiteSpace(csv) ? new List<string>() : csv.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
+}

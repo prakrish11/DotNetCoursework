@@ -1,0 +1,112 @@
+@page "/settings"
+@inject IJSRuntime JS
+@using journal.Data
+
+<PageTitle>Settings</PageTitle>
+
+<h1 class="mb-3">Settings</h1>
+
+<div class="row g-4">
+    <div class="col-12 col-lg-4">
+        <div class="settings-card p-3">
+            <div class="fw-semibold mb-2">🧑‍💻 Personal Information</div>
+            <div class="mb-2">
+                <label class="form-label">Name</label>
+                <input class="form-control" placeholder="Enter your name" @bind="Name" />
+            </div>
+            <button class="btn btn-primary w-100" @onclick="SaveProfile">Save Profile</button>
+        </div>
+    </div>
+
+    <div class="col-12 col-lg-4">
+        <div class="settings-card p-3">
+            <div class="fw-semibold mb-2">🔒 Security</div>
+            <div class="mb-2">
+                <label class="form-label">New PIN / Password</label>
+                <input type="password" class="form-control" placeholder="Enter PIN or Password" @bind="NewPin" />
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Confirm PIN / Password</label>
+                <input type="password" class="form-control" placeholder="Enter PIN or Password" @bind="ConfirmPin" />
+            </div>
+            <button class="btn btn-primary w-100" @onclick="UpdateSecurity">Update Security</button>
+        </div>
+    </div>
+
+    <div class="col-12 col-lg-4">
+        <div class="settings-card p-3">
+            <div class="fw-semibold mb-2">🎨 Appearance</div>
+            <div class="d-flex align-items-center gap-3">
+                <div>Theme Selector</div>
+                <div class="form-check form-switch">
+                    <input class="form-check-input" type="checkbox" role="switch" id="themeSwitch" @bind="IsDark" />
+                    <label class="form-check-label" for="themeSwitch">@((IsDark) ? "Dark" : "Light")</label>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@if (!string.IsNullOrEmpty(Message))
+{
+    <div class="alert @MessageClass mt-3" role="alert">@Message</div>
+}
+
+@code {
+    private string Name = string.Empty;
+    private string NewPin = string.Empty;
+    private string ConfirmPin = string.Empty;
+    private bool _isDark = false;
+    private bool IsDark { get => _isDark; set { _isDark = value; ApplyTheme(); } }
+
+    private string Message = string.Empty;
+    private string MessageClass = "alert-success";
+
+    protected override void OnInitialized()
+    {
+        Name = SettingsService.GetName();
+        IsDark = SettingsService.GetIsDark();
+        ApplyTheme();
+    }
+
+    private void SaveProfile()
+    {
+        if (string.IsNullOrWhiteSpace(Name))
+        {
+            Message = "Please enter your name.";
+            MessageClass = "alert-warning";
+            return;
+        }
+        SettingsService.SetName(Name);
+        Message = "Profile saved.";
+        MessageClass = "alert-success";
+    }
+
+    private void UpdateSecurity()
+    {
+        if (string.IsNullOrWhiteSpace(NewPin) || string.IsNullOrWhiteSpace(ConfirmPin))
+        {
+            Message = "Please enter and confirm your PIN/Password.";
+            MessageClass = "alert-warning";
+            return;
+        }
+        if (!string.Equals(NewPin, ConfirmPin))
+        {
+            Message = "PIN/Password mismatch.";
+            MessageClass = "alert-danger";
+            return;
+        }
+        SettingsService.SetPin(NewPin);
+        Message = "Security updated.";
+        MessageClass = "alert-success";
+    }
+
+
+    private void ApplyTheme()
+    {
+        SettingsService.SetIsDark(IsDark);
+        // Basic theme toggle: add/remove a body class for future styling
+        JS.InvokeVoidAsync("eval", IsDark ? "document.body.classList.add('theme-dark')" : "document.body.classList.remove('theme-dark')");
+    }
+
+}

@@ -1,0 +1,17 @@
+/* Top navbar + dashboard styling */
+.navbar .nav-link[b-v61xr9bhnh] {
+    color: #555;
+}
+
+.navbar .nav-link.active[b-v61xr9bhnh] {
+    font-weight: 600;
+}
+
+.navbar .navbar-brand[b-v61xr9bhnh] {
+    color: #8a8a8a; /* lighter brand text for top-left title */
+}
+
+.content[b-v61xr9bhnh] {
+    max-width: 1100px;
+    margin: 0 auto;
+}
