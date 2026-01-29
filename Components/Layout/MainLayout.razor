@@ -1,0 +1,79 @@
+﻿@inherits LayoutComponentBase
+@using journal.Data
+@inject IJSRuntime JS
+@inject NavigationManager Nav
+
+<header class="navbar navbar-light bg-light border-bottom">
+    <div class="container-fluid">
+        <span class="navbar-brand mb-0 h6">@BrandTitle</span>
+
+        <nav class="nav">
+            @if (AuthService.IsLoggedIn())
+            {
+                <NavLink class="nav-link" href="dashboard">Dashboard</NavLink>
+                <NavLink class="nav-link" href="journal">Journal</NavLink>
+                <NavLink class="nav-link" href="journal-list">Journals List</NavLink>
+                <NavLink class="nav-link" href="calendar">Calendar</NavLink>
+                <NavLink class="nav-link" href="analytics">Analytics</NavLink>
+                <NavLink class="nav-link" href="settings">Settings</NavLink>
+                <button class="nav-link btn btn-link p-0" @onclick="Logout">Logout</button>
+            }
+            else
+            {
+                <NavLink class="nav-link" href="login">Login</NavLink>
+            }
+        </nav>
+    </div>
+</header>
+
+<main class="container-fluid py-3">
+    <article class="content">
+        @Body
+    </article>
+</main>
+
+@code {
+    private string BrandTitle => string.IsNullOrWhiteSpace(SettingsService.GetName())
+        ? "Personal Journal"
+        : $"{SettingsService.GetName()}\'s Journal";
+
+    private Action? _settingsChangedHandler;
+
+    protected override void OnInitialized()
+    {
+        _settingsChangedHandler = () => InvokeAsync(StateHasChanged);
+        SettingsService.Changed += _settingsChangedHandler;
+    }
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (firstRender)
+        {
+            var isDark = SettingsService.GetIsDark();
+            JS.InvokeVoidAsync("eval", isDark ? "document.body.classList.add('theme-dark')" : "document.body.classList.remove('theme-dark')");
+            // Guard routes: if not logged, keep on login
+            if (!AuthService.IsLoggedIn())
+            {
+                var path = new Uri(Nav.Uri).AbsolutePath.ToLowerInvariant();
+                if (path != "/" && path != "/login")
+                {
+                    Nav.NavigateTo("/login", forceLoad: false);
+                }
+            }
+        }
+    }
+
+    private void Logout()
+    {
+        AuthService.Logout();
+        Nav.NavigateTo("/login", forceLoad: true);
+    }
+
+    public void Dispose()
+    {
+        if (_settingsChangedHandler != null)
+        {
+            SettingsService.Changed -= _settingsChangedHandler;
+        }
+    }
+}

@@ -1,0 +1,20 @@
+.calendar-wrapper{padding:8px}
+.calendar-header button{width:36px;height:36px;border:1px solid #ddd}
+.calendar-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:10px}
+.calendar-cell{border:1px solid #e0e0e0;border-radius:8px;background:#fafafa;min-height:70px;padding:8px}
+.calendar-weekday{background:#fff;min-height:32px;font-weight:600;text-align:center}
+.calendar-day{background:#fff;display:flex;align-items:flex-start;justify-content:flex-start;position:relative}
+.calendar-day .day-number{font-weight:600}
+.calendar-day .mood-dot{position:absolute;bottom:8px;left:8px;width:10px;height:10px;border-radius:50%}
+.calendar-day.selected{box-shadow:0 0 0 2px #4da3ff inset}
+.preview-panel{border:1px solid #e0e0e0;border-radius:8px;background:#fff}
+.preview-panel .list-group-item{border:1px solid #e0e0e0;border-radius:6px;margin-bottom:8px}
+
+/* Dark theme */
+body.theme-dark .calendar-header button{border-color:#333;background:#1e1e1e;color:#e6e6e6}
+body.theme-dark .calendar-cell{border-color:#333;background:#1e1e1e}
+body.theme-dark .calendar-weekday{background:#1e1e1e;color:#e6e6e6}
+body.theme-dark .calendar-day{background:#1e1e1e;color:#e6e6e6}
+body.theme-dark .calendar-day.selected{box-shadow:0 0 0 2px #3b82f6 inset}
+body.theme-dark .preview-panel{border-color:#333;background:#1e1e1e}
+body.theme-dark .preview-panel .list-group-item{border-color:#333;background:#1e1e1e;color:#e6e6e6}

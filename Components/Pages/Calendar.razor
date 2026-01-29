@@ -1,0 +1,176 @@
+@page "/calendar"
+@inject JournalDatabase Db
+@inject NavigationManager Nav
+
+<PageTitle>Calendar</PageTitle>
+
+<div class="calendar-wrapper">
+    <div class="calendar-header d-flex justify-content-between align-items-center mb-3">
+        <button class="btn btn-light" @onclick="PrevMonth">‹</button>
+        <h2 class="h6 m-0">@CurrentMonth.ToString("MMMM yyyy")</h2>
+        <button class="btn btn-light" @onclick="NextMonth">›</button>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-12 col-lg-8">
+            <div class="calendar-grid">
+                @foreach (var d in WeekdayHeaders)
+                {
+                    <div class="calendar-cell calendar-weekday">@d</div>
+                }
+
+                @foreach (var cell in MonthCells)
+                {
+                    if (cell.Date.HasValue)
+                    {
+                        var date = cell.Date.Value;
+                        var hasEntry = EntriesByDay.TryGetValue(date, out var entriesForDate);
+                        var selected = SelectedDate.HasValue && SelectedDate.Value.Date == date.Date;
+                        <button class="calendar-cell calendar-day @(selected ? "selected" : "")" @onclick="(() => SelectDate(date))">
+                            <div class="day-number">@date.Day</div>
+                            @if (hasEntry && entriesForDate is not null && entriesForDate.Count > 0 && !string.IsNullOrWhiteSpace(entriesForDate[0].PrimaryMood))
+                            {
+                                <span class="mood-dot" style="background:@MoodColor(entriesForDate[0].PrimaryMood)"></span>
+                                <span class="ms-1">@MoodEmoji.Get(entriesForDate[0].PrimaryMood)</span>
+                            }
+                        </button>
+                    }
+                    else
+                    {
+                        <div class="calendar-cell calendar-empty"></div>
+                    }
+                }
+            </div>
+        </div>
+        <div class="col-12 col-lg-4">
+            <div class="preview-panel p-3">
+                <div class="mb-2 fw-semibold">Selected Date Preview</div>
+                @if (SelectedDate is null)
+                {
+                    <div class="text-muted small">Pick a date on the left.</div>
+                }
+                else if (EntriesByDay.TryGetValue(SelectedDate.Value.Date, out var entries) && entries is not null && entries.Count > 0)
+                {
+                    <div class="text-muted small mb-2">@SelectedDate.Value.ToString("yyyy-MM-dd")</div>
+                    <div class="list-group">
+                        @foreach (var entry in entries)
+                        {
+                            <div class="list-group-item">
+                                <div class="d-flex justify-content-between align-items-center mb-1">
+                                    <div class="d-flex align-items-center">
+                                        <span class="mood-dot me-2" style="background:@MoodColor(entry.PrimaryMood)"></span>
+                                        <span class="me-1">@MoodEmoji.Get(entry.PrimaryMood)</span>
+                                        <strong>@entry.Title</strong>
+                                    </div>
+                                    <button class="btn btn-link btn-sm" @onclick="(() => OpenEntry(entry.Id))">Open</button>
+                                </div>
+                                <div class="text-muted small">@StripHtml(GetPreview(entry.Content, 180))</div>
+                            </div>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <div class="text-muted small">No entry for @SelectedDate.Value.ToString("yyyy-MM-dd").</div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    private DateTime CurrentMonth = DateTime.UtcNow.Date;
+    private DateTime? SelectedDate;
+    private List<JournalEntry> _entries = new();
+    private readonly string[] WeekdayHeaders = new[] { "Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat" };
+
+    private Dictionary<DateTime, List<JournalEntry>> EntriesByDay = new();
+
+    private record Cell(DateTime? Date);
+    private List<Cell> MonthCells = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadMonth();
+    }
+
+    private async Task LoadMonth()
+    {
+        _entries = await Db.GetEntriesAsync();
+        var start = new DateTime(CurrentMonth.Year, CurrentMonth.Month, 1);
+        var end = start.AddMonths(1).AddDays(-1);
+
+        EntriesByDay = _entries
+            .Where(e => e.CreatedAt.Date >= start.Date && e.CreatedAt.Date <= end.Date)
+            .GroupBy(e => e.CreatedAt.Date)
+            .ToDictionary(g => g.Key, g => g.OrderByDescending(x => x.CreatedAt).ToList());
+
+        BuildCells(start);
+    }
+
+    private void BuildCells(DateTime start)
+    {
+        MonthCells.Clear();
+        int firstWeekdayIndex = (int)start.DayOfWeek; // Sunday=0
+        for (int i = 0; i < firstWeekdayIndex; i++) MonthCells.Add(new Cell(null));
+
+        int daysInMonth = DateTime.DaysInMonth(start.Year, start.Month);
+        for (int d = 1; d <= daysInMonth; d++)
+        {
+            MonthCells.Add(new Cell(new DateTime(start.Year, start.Month, d)));
+        }
+        // Pad to complete weeks (7 cols)
+        while (MonthCells.Count % 7 != 0) MonthCells.Add(new Cell(null));
+    }
+
+    private async void PrevMonth()
+    {
+        CurrentMonth = CurrentMonth.AddMonths(-1);
+        SelectedDate = null;
+        await LoadMonth();
+        StateHasChanged();
+    }
+
+    private async void NextMonth()
+    {
+        CurrentMonth = CurrentMonth.AddMonths(1);
+        SelectedDate = null;
+        await LoadMonth();
+        StateHasChanged();
+    }
+
+    private void SelectDate(DateTime date)
+    {
+        SelectedDate = date.Date;
+    }
+
+    private void OpenEntry(int id)
+    {
+        Nav.NavigateTo($"/journal/{id}");
+    }
+
+    private static string MoodColor(string mood) => mood switch
+    {
+        "Excited" => "#f4c542",
+        "Calm" => "#69c",
+        "Anxious" => "#e66",
+        "Stressed" => "#c44",
+        "Happy" => "#5cb85c",
+        "Sad" => "#888",
+        _ => "#ccc"
+    };
+
+    private static string GetPreview(string? content, int max)
+    {
+        var c = content ?? string.Empty;
+        c = c.Replace('\n', ' ');
+        if (c.Length <= max) return c;
+        return c.Substring(0, max) + "...";
+    }
+
+    private static string StripHtml(string s)
+    {
+        var result = new System.Text.RegularExpressions.Regex("<[^>]+>").Replace(s, string.Empty);
+        return System.Net.WebUtility.HtmlDecode(result);
+    }
+}

@@ -1,0 +1,67 @@
+@page "/"
+@page "/login"
+@layout Layout.BlankLayout
+@using journal.Data
+@inject NavigationManager Nav
+
+<PageTitle>Login</PageTitle>
+
+<div class="d-flex justify-content-center align-items-center" style="min-height:60vh">
+    <div class="card p-4" style="max-width:360px;width:100%">
+        <h2 class="h4 text-center mb-3">Personal Journal</h2>
+        <div class="mb-3">
+            <input type="password" class="form-control" placeholder="Enter PIN or Password" @bind="Pin" />
+        </div>
+        <button class="btn btn-primary w-100" @onclick="DoLogin">Login</button>
+        @if (!string.IsNullOrEmpty(Message))
+        {
+            <div class="text-danger small mt-2">@Message</div>
+        }
+    </div>
+</div>
+
+@code {
+    private string Pin = string.Empty;
+    private string Message = string.Empty;
+
+    protected override void OnInitialized()
+    {
+        // If already logged in, go to dashboard
+        if (AuthService.IsLoggedIn())
+        {
+            Nav.NavigateTo("/dashboard", forceLoad: false);
+            return;
+        }
+
+        if (!SettingsService.HasPin())
+        {
+            AuthService.Login();
+            Nav.NavigateTo("/dashboard", forceLoad: false);
+        }
+    }
+
+    private void DoLogin()
+    {
+        if (!SettingsService.HasPin())
+        {
+            AuthService.Login();
+            Message = string.Empty;
+            Nav.NavigateTo("/dashboard", forceLoad: false);
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(Pin))
+        {
+            Message = "Please enter your PIN or Password.";
+            return;
+        }
+        if (!SettingsService.VerifyPin(Pin))
+        {
+            Message = "Invalid PIN/Password. Use Change PIN to set or reset.";
+            return;
+        }
+        AuthService.Login();
+        Message = string.Empty;
+        Nav.NavigateTo("/journal-list", forceLoad: false);
+    }
+}

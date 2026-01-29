@@ -1,0 +1,50 @@
+0:49:09 ZoomPlus
+0:50:41 Tab1 StartNav34 #renderer-user #link
+0:50:41 Tab1 FinishNav34
+0:51:13 Tab1 StartNav35 #renderer-user #link
+0:51:13 Tab1 FinishNav35
+0:51:34 Tab1 StartNav36 #renderer-user #link
+0:51:34 Tab1 FinishNav36
+0:51:42 Tab1 StartNav37 #renderer-user #link
+0:51:42 Tab1 FinishNav37
+0:51:51 Tab1 StartNav38 #renderer-user #link
+0:51:51 Tab1 FinishNav38
+0:51:59 Tab1 StartNav39 #renderer-user #link
+0:51:59 Tab1 FinishNav39
+0:52:01 Tab1 StartNav40 #renderer-user #link
+0:52:01 Tab1 FinishNav40
+0:53:27 Tab1 StartNav41 #renderer-user #link
+0:53:27 Tab1 FinishNav41
+0:53:35 Tab1 StartNav42 #renderer-user #link
+0:53:35 Tab1 FinishNav42
+0:53:35 PasswordManager_LoginPassed
+0:53:35 Tab1 PageLoad
+0:53:35 Microsoft.Autofill.Password.SignIn.NoAutofillSuggestions
+0:54:06 Tab1 StartNav43 #renderer-user #link
+0:54:06 Tab1 FinishNav43
+0:54:06 PasswordManager_LoginPassed
+1:14:35 Memory Pressure: Critical
+2:25:53 Tab1 StartNav44 #renderer-user #link
+2:25:53 Tab1 FinishNav44
+2:25:56 Tab1 StartNav45 #renderer-user #link
+2:25:56 Tab1 FinishNav45
+2:25:59 Tab1 StartNav46 #renderer-user #link
+2:25:59 Tab1 FinishNav46
+2:26:07 Tab1 StartNav47 #renderer-user #link
+2:26:07 Tab1 FinishNav47
+2:26:17 Tab1 StartNav48 #renderer-user #link
+2:26:17 Tab1 FinishNav48
+2:26:19 Tab1 StartNav49 #renderer-user #link
+2:26:19 Tab1 FinishNav49
+2:26:37 Tab1 StartNav50 #renderer-user #link
+2:26:37 Tab1 FinishNav50
+2:26:37 Tab1 PageLoad
+2:26:38 Microsoft.Autofill.Password.SignIn.NoAutofillSuggestions
+2:26:43 Tab1 StartNav51 #renderer-user #link
+2:26:43 Tab1 FinishNav51
+2:26:43 PasswordManager_LoginPassed
+2:26:45 Tab1 StartNav52 #renderer-user #link
+2:26:45 Tab1 FinishNav52
+2:41:58 Memory Pressure: Critical
+3:18:19 Memory Pressure: Critical
+3:34:30 Microsoft.UnloadController.IsUnclosableApp_IsNotWebApp

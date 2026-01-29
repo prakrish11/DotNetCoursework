@@ -1,0 +1,189 @@
+@page "/journal-list"
+@inject JournalDatabase Db
+@inject NavigationManager Nav
+
+<PageTitle>Journal List</PageTitle>
+
+<h1 class="mb-3">Journal List / Timeline View</h1>
+
+<div class="mb-3">
+    <div class="input-group">
+        <input class="form-control" placeholder="Search entries..." @bind="SearchText" @bind:event="oninput" />
+        <button class="btn btn-outline-secondary" type="button" title="Search" @onclick="SearchNow">🔍</button>
+    </div>
+ </div>
+
+<div class="row g-2 mb-3 align-items-end">
+    <div class="col-12 col-md-3">
+        <label class="form-label">From:</label>
+        <InputDate @bind-Value="FromDate" class="form-control" />
+    </div>
+    <div class="col-12 col-md-3">
+        <label class="form-label">To:</label>
+        <InputDate @bind-Value="ToDate" class="form-control" />
+    </div>
+    <div class="col-12 col-md-3">
+        <label class="form-label">Filter by Mood</label>
+        <InputSelect class="form-select" @bind-Value="SelectedMood">
+            <option value="">All</option>
+            @foreach (var m in MoodOptions)
+            {
+                <option value="@m">@MoodEmoji.LabelWithEmoji(m)</option>
+            }
+        </InputSelect>
+    </div>
+    <div class="col-12 col-md-3">
+        <label class="form-label">Filter by Tags</label>
+        <InputSelect class="form-select" @bind-Value="SelectedTag">
+            <option value="">All</option>
+            @foreach (var t in AllTags)
+            {
+                <option value="@t">@t</option>
+            }
+        </InputSelect>
+    </div>
+</div>
+
+@if (PagedEntries.Count == 0)
+{
+    <div class="alert alert-light border">No entries found.</div>
+}
+else
+{
+    <div class="list-group mb-3">
+        @foreach (var e in PagedEntries)
+        {
+            <div class="list-group-item d-flex justify-content-between align-items-start">
+                <div class="me-3">
+                    <div class="d-flex align-items-center mb-1">
+                        <span class="mood-dot" style="background:@MoodColor(e.PrimaryMood)"></span>
+                        <span class="ms-1">@MoodEmoji.Get(e.PrimaryMood)</span>
+                        <strong class="ms-2">@e.Title</strong>
+                    </div>
+                    <div class="text-muted small">@GetPreview(e.Content, 140)</div>
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                    <div class="text-muted small">@e.CreatedAt.ToLocalTime().ToString("yyyy-MM-dd")</div>
+                    <button class="btn btn-link btn-sm" @onclick="(() => Open(e.Id))">Open</button>
+                </div>
+            </div>
+        }
+    </div>
+
+    <div class="d-flex justify-content-center align-items-center gap-2">
+        <button class="btn btn-light" @onclick="PrevPage" disabled="@(CurrentPage == 1)">Previous</button>
+        <span class="small">Page @CurrentPage of @TotalPages</span>
+        <button class="btn btn-light" @onclick="NextPage" disabled="@(CurrentPage == TotalPages)">Next</button>
+    </div>
+}
+
+@code {
+    private List<JournalEntry> _entries = new();
+    private string SearchText = string.Empty;
+    private DateTime? FromDate;
+    private DateTime? ToDate;
+    private string SelectedMood = string.Empty;
+    private string SelectedTag = string.Empty;
+    private readonly string[] MoodOptions = new[] { "Excited", "Calm", "Anxious", "Stressed", "Happy", "Sad" };
+    private HashSet<string> AllTags = new();
+
+    private int CurrentPage = 1;
+    private const int PageSize = 5;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _entries = await Db.GetEntriesAsync();
+        AllTags = _entries
+            .SelectMany(e => SplitCsv(e.Tags))
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+    }
+
+    private List<JournalEntry> Filtered()
+    {
+        IEnumerable<JournalEntry> q = _entries;
+        if (!string.IsNullOrWhiteSpace(SearchText))
+        {
+            var s = SearchText.Trim();
+            q = q.Where(e => (e.Title?.Contains(s, StringComparison.OrdinalIgnoreCase) ?? false) || (e.Content?.Contains(s, StringComparison.OrdinalIgnoreCase) ?? false));
+        }
+        if (FromDate.HasValue)
+        {
+            var f = FromDate.Value.Date;
+            q = q.Where(e => e.CreatedAt.Date >= f);
+        }
+        if (ToDate.HasValue)
+        {
+            var t = ToDate.Value.Date;
+            q = q.Where(e => e.CreatedAt.Date <= t);
+        }
+        if (!string.IsNullOrWhiteSpace(SelectedMood))
+        {
+            q = q.Where(e => string.Equals(e.PrimaryMood, SelectedMood, StringComparison.OrdinalIgnoreCase));
+        }
+        if (!string.IsNullOrWhiteSpace(SelectedTag))
+        {
+            q = q.Where(e => SplitCsv(e.Tags).Contains(SelectedTag));
+        }
+        return q.OrderByDescending(e => e.CreatedAt).ToList();
+    }
+
+    private List<JournalEntry> PagedEntries => Filtered()
+        .Skip((CurrentPage - 1) * PageSize)
+        .Take(PageSize)
+        .ToList();
+
+    private int TotalPages => Math.Max(1, (int)Math.Ceiling(Filtered().Count / (double)PageSize));
+
+    private void NextPage()
+    {
+        if (CurrentPage < TotalPages) CurrentPage++;
+    }
+
+    private void PrevPage()
+    {
+        if (CurrentPage > 1) CurrentPage--;
+    }
+
+    private void SearchNow()
+    {
+        // Reset pagination when performing a search via the icon button
+        CurrentPage = 1;
+    }
+
+    private static List<string> SplitCsv(string csv)
+        => string.IsNullOrWhiteSpace(csv) ? new List<string>() : csv.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
+
+    private static string GetPreview(string? content, int max)
+    {
+        var c = content ?? string.Empty;
+        c = StripHtml(c).Replace('\n', ' ');
+        if (c.Length <= max) return c;
+        return c.Substring(0, max) + "...";
+    }
+
+    private void Open(int id)
+    {
+        Nav.NavigateTo($"/journal/{id}");
+    }
+
+    private static string StripHtml(string s)
+    {
+        // Basic HTML tag removal for previews
+        var result = new System.Text.RegularExpressions.Regex("<[^>]+>").Replace(s, string.Empty);
+        return System.Net.WebUtility.HtmlDecode(result);
+    }
+
+    private static string MoodColor(string mood)
+    {
+        return mood switch
+        {
+            "Excited" => "#f4c542",
+            "Calm" => "#69c",
+            "Anxious" => "#e66",
+            "Stressed" => "#c44",
+            "Happy" => "#5cb85c",
+            "Sad" => "#888",
+            _ => "#ccc"
+        };
+    }
+}

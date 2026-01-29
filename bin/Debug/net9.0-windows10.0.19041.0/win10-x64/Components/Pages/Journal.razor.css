@@ -1,0 +1,12 @@
+.editor-panel{border:1px solid #ddd;border-radius:6px;background:#fafafa}
+.btn-toolbar .btn{min-width:40px}
+.form-label{font-weight:600}
+.alert{margin-top:6px}
+.dropdown{position:relative;display:inline-block}
+.dropdown-menu{position:absolute;top:100%;left:0;background:#fff;border:1px solid #ddd;border-radius:6px;min-width:220px;z-index:10;padding:6px}
+.dropdown-item{padding:4px 8px}
+
+/* Dark theme */
+body.theme-dark .editor-panel{border-color:#333;background:#1e1e1e}
+body.theme-dark .dropdown-menu{background:#1e1e1e;border-color:#333;color:#e6e6e6}
+body.theme-dark .dropdown-item{color:#e6e6e6}

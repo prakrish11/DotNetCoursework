@@ -1,0 +1,12 @@
+.editor-panel[b-jtqyov68th]{border:1px solid #ddd;border-radius:6px;background:#fafafa}
+.btn-toolbar .btn[b-jtqyov68th]{min-width:40px}
+.form-label[b-jtqyov68th]{font-weight:600}
+.alert[b-jtqyov68th]{margin-top:6px}
+.dropdown[b-jtqyov68th]{position:relative;display:inline-block}
+.dropdown-menu[b-jtqyov68th]{position:absolute;top:100%;left:0;background:#fff;border:1px solid #ddd;border-radius:6px;min-width:220px;z-index:10;padding:6px}
+.dropdown-item[b-jtqyov68th]{padding:4px 8px}
+
+/* Dark theme */
+body.theme-dark .editor-panel[b-jtqyov68th]{border-color:#333;background:#1e1e1e}
+body.theme-dark .dropdown-menu[b-jtqyov68th]{background:#1e1e1e;border-color:#333;color:#e6e6e6}
+body.theme-dark .dropdown-item[b-jtqyov68th]{color:#e6e6e6}

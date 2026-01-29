@@ -1,0 +1,53 @@
+{
+  "Files": [
+    {
+      "Id": "C:\\Users\\MSI\\Desktop\\DotNetCoursework-final\\DotNetCoursework-final\\obj\\Debug\\net9.0-windows10.0.19041.0\\win10-x64\\scopedcss\\bundle\\journal.styles.css",
+      "PackagePath": "staticwebassets\\journal.styles.css"
+    },
+    {
+      "Id": "C:\\Users\\MSI\\Desktop\\DotNetCoursework-final\\DotNetCoursework-final\\wwwroot\\css\\app.css",
+      "PackagePath": "staticwebassets\\css\\app.css"
+    },
+    {
+      "Id": "C:\\Users\\MSI\\Desktop\\DotNetCoursework-final\\DotNetCoursework-final\\wwwroot\\css\\bootstrap\\bootstrap.min.css",
+      "PackagePath": "staticwebassets\\css\\bootstrap\\bootstrap.min.css"
+    },
+    {
+      "Id": "C:\\Users\\MSI\\Desktop\\DotNetCoursework-final\\DotNetCoursework-final\\wwwroot\\css\\bootstrap\\bootstrap.min.css.map",
+      "PackagePath": "staticwebassets\\css\\bootstrap\\bootstrap.min.css.map"
+    },
+    {
+      "Id": "C:\\Users\\MSI\\Desktop\\DotNetCoursework-final\\DotNetCoursework-final\\wwwroot\\index.html",
+      "PackagePath": "staticwebassets\\index.html"
+    },
+    {
+      "Id": "C:\\Users\\MSI\\Desktop\\DotNetCoursework-final\\DotNetCoursework-final\\wwwroot\\js\\analytics.js",
+      "PackagePath": "staticwebassets\\js\\analytics.js"
+    },
+    {
+      "Id": "C:\\Users\\MSI\\Desktop\\DotNetCoursework-final\\DotNetCoursework-final\\wwwroot\\js\\editor.js",
+      "PackagePath": "staticwebassets\\js\\editor.js"
+    },
+    {
+      "Id": "obj\\Debug\\net9.0-windows10.0.19041.0\\win10-x64\\staticwebassets\\msbuild.build.journal.props",
+      "PackagePath": "build\\journal.props"
+    },
+    {
+      "Id": "obj\\Debug\\net9.0-windows10.0.19041.0\\win10-x64\\staticwebassets\\msbuild.buildMultiTargeting.journal.props",
+      "PackagePath": "buildMultiTargeting\\journal.props"
+    },
+    {
+      "Id": "obj\\Debug\\net9.0-windows10.0.19041.0\\win10-x64\\staticwebassets\\msbuild.buildTransitive.journal.props",
+      "PackagePath": "buildTransitive\\journal.props"
+    },
+    {
+      "Id": "obj\\Debug\\net9.0-windows10.0.19041.0\\win10-x64\\staticwebassets\\msbuild.journal.Microsoft.AspNetCore.StaticWebAssetEndpoints.props",
+      "PackagePath": "build\\Microsoft.AspNetCore.StaticWebAssetEndpoints.props"
+    },
+    {
+      "Id": "obj\\Debug\\net9.0-windows10.0.19041.0\\win10-x64\\staticwebassets\\msbuild.journal.Microsoft.AspNetCore.StaticWebAssets.props",
+      "PackagePath": "build\\Microsoft.AspNetCore.StaticWebAssets.props"
+    }
+  ],
+  "ElementsToRemove": []
+}

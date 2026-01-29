@@ -1,0 +1,175 @@
+﻿@page "/dashboard"
+@inject NavigationManager Nav
+@inject JournalDatabase Db
+@inject IJSRuntime JS
+
+<h1 class="mb-4">Dashboard</h1>
+
+<div class="row g-4 mb-4">
+	<div class="col-12 col-md-4">
+		<div class="card text-center">
+			<div class="card-header small text-muted">Current Streak</div>
+			<div class="card-body">
+				<div class="h5 mb-0">@CurrentStreak Days</div>
+			</div>
+		</div>
+	</div>
+	<div class="col-12 col-md-4">
+		<div class="card text-center">
+			<div class="card-header small text-muted">Longest Streak</div>
+			<div class="card-body">
+				<div class="h5 mb-0">@LongestStreak Days</div>
+			</div>
+		</div>
+	</div>
+	<div class="col-12 col-md-4">
+		<div class="card text-center">
+			<div class="card-header small text-muted">Total Entries</div>
+			<div class="card-body">
+				<div class="h5 mb-0">@TotalEntries</div>
+			</div>
+		</div>
+	</div>
+    
+	<div class="col-12 text-center mt-2">
+		<button class="btn btn-primary" @onclick="GoToJournal">New / Today's Entry</button>
+	</div>
+</div>
+
+<div class="row g-4">
+	<div class="col-12 col-lg-6">
+		<div class="card p-3">
+			<div class="small text-muted mb-2">Mood Distribution (All Time)</div>
+			<canvas @ref="moodCanvas"></canvas>
+		</div>
+	</div>
+	<div class="col-12 col-lg-6">
+		<div class="card p-3">
+			<div class="small text-muted mb-2">Most Used Tags (All Time)</div>
+			<canvas @ref="tagCanvas"></canvas>
+		</div>
+	</div>
+ </div>
+
+@code {
+	private int TotalEntries;
+	private int CurrentStreak;
+	private int LongestStreak;
+	private ElementReference moodCanvas;
+	private ElementReference tagCanvas;
+	private bool _rendered;
+
+	protected override async Task OnInitializedAsync()
+	{
+		var entries = await Db.GetEntriesAsync();
+		TotalEntries = entries.Count;
+
+		// Compute streaks by distinct entry days
+		var days = entries
+			.Select(e => e.CreatedAt.Date)
+			.Distinct()
+			.OrderBy(d => d)
+			.ToList();
+
+		LongestStreak = ComputeLongestStreak(days);
+		CurrentStreak = ComputeCurrentStreak(days);
+		if (_rendered)
+		{
+			await RefreshCharts(entries);
+		}
+	}
+
+	private static int ComputeLongestStreak(List<DateTime> orderedDays)
+	{
+		if (orderedDays.Count == 0) return 0;
+		int longest = 1, streak = 1;
+		for (int i = 1; i < orderedDays.Count; i++)
+		{
+			if ((orderedDays[i] - orderedDays[i - 1]).TotalDays == 1)
+			{
+				streak++;
+				if (streak > longest) longest = streak;
+			}
+			else
+			{
+				streak = 1;
+			}
+		}
+		return longest;
+	}
+
+	private static int ComputeCurrentStreak(List<DateTime> orderedDays)
+	{
+		if (orderedDays.Count == 0) return 0;
+		int streak = 0;
+		var today = DateTime.UtcNow.Date;
+		var set = orderedDays.ToHashSet();
+
+		// Count backwards from today
+		var cursor = today;
+		while (set.Contains(cursor))
+		{
+			streak++;
+			cursor = cursor.AddDays(-1);
+		}
+		return streak;
+	}
+
+	private void GoToJournal()
+	{
+		Nav.NavigateTo("/journal");
+	}
+
+	protected override async Task OnAfterRenderAsync(bool firstRender)
+	{
+		if (firstRender)
+		{
+			_rendered = true;
+			var entries = await Db.GetEntriesAsync();
+			await RefreshCharts(entries);
+		}
+	}
+
+	private async Task RefreshCharts(List<JournalEntry> entries)
+	{
+		var moodCounts = entries
+			.Where(e => !string.IsNullOrWhiteSpace(e.PrimaryMood))
+			.GroupBy(e => e.PrimaryMood)
+			.OrderByDescending(g => g.Count())
+			.ToDictionary(g => g.Key, g => g.Count());
+
+		var moodLabels = moodCounts.Keys.ToList();
+		var moodData = moodCounts.Values.ToList();
+		var moodColors = moodLabels.Select(MoodColor).ToList();
+		await JS.InvokeVoidAsync("analyticsCharts.renderPie", moodCanvas, moodLabels, moodData, moodColors);
+
+		var tagCounts = new Dictionary<string,int>(StringComparer.OrdinalIgnoreCase);
+		foreach (var e in entries)
+		{
+			foreach (var t in SplitCsv(e.Tags))
+			{
+				if (t.Length == 0) continue;
+				tagCounts[t] = tagCounts.TryGetValue(t, out var c) ? c + 1 : 1;
+			}
+		}
+		var topTags = tagCounts.OrderByDescending(kv => kv.Value).Take(10).ToList();
+		var tagLabels = topTags.Select(kv => kv.Key).ToList();
+		var tagData = topTags.Select(kv => kv.Value).ToList();
+		var tagColors = tagLabels.Select(_ => "#6c8bef").ToList();
+		await JS.InvokeVoidAsync("analyticsCharts.renderBar", tagCanvas, tagLabels, tagData, tagColors);
+	}
+
+	private static string MoodColor(string mood) => mood switch
+	{
+		"Excited" => "#f4c542",
+		"Calm" => "#69c",
+		"Anxious" => "#e66",
+		"Stressed" => "#c44",
+		"Happy" => "#5cb85c",
+		"Sad" => "#888",
+		_ => "#ccc"
+	};
+
+	private static List<string> SplitCsv(string csv)
+		=> string.IsNullOrWhiteSpace(csv) ? new List<string>() : csv.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
+}
